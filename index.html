@@ -133,7 +133,7 @@ const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth
 const EMB={url:'https://script.google.com/macros/s/AKfycbzT8VLzyOYRVuNUKdgBLKKqLPTIjgQpDyIWcvfB4OmLFD89rc3qOU2f1UU8hnQnuFArsA/exec',lat:-7.874913,lng:114.0059,rad:20};
 const DEV=(()=>{let d=localStorage.getItem('sipp_dev');if(!d){d=(crypto.randomUUID?crypto.randomUUID():'d'+Date.now()+Math.random().toString(36).slice(2));localStorage.setItem('sipp_dev',d)}return d})();
 const rep=(k,v)=>k=='faces'?undefined:v,hs=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h+':'+s.length};
-let DB,ME,view='dash',stream,last=Date.now();
+let DB,ME,view='dash',stream,last=Date.now();let DEFH=[];Promise.all(['admin123','kepsek123','pegawai123','operator123'].map(sha)).then(r=>DEFH=r);
 const save=()=>{try{const F={};DB.emp.forEach(e=>e.faces?.length&&(F[e.nip]=e.faces));localStorage.setItem('sipp_faces',JSON.stringify(F));localStorage.setItem('ehadir',JSON.stringify(DB,rep));qSync()}catch(e){toast('Penyimpanan penuh! Unduh backup lalu kurangi data.','er')}};
 async function init0(){try{DB=JSON.parse(localStorage.getItem('ehadir'))}catch(e){}
 if(DB){const F=JSON.parse(localStorage.getItem('sipp_faces')||'{}');DB.emp.forEach(e=>e.faces=F[e.nip]||e.faces||[])}
@@ -142,26 +142,26 @@ emp:[{nip:'198904182025212120',name:'ANIK NURWIDIASTUTIK',jab:'GURU AHLI PERTAMA
 cfg:{school:'UPTD SPF SD Negeri Lanas 1',addr:'Kec. Botolinggo, Kab. Bondowoso',lat:-7.9,lng:113.9,rad:100,locked:0,late:0,sim:0,head:'Sahwanto',headNip:'198111142008011012',holidays:[],
 sched:{1:['07:00:00','14:15:00'],2:['07:00:00','14:15:00'],3:['07:00:00','14:15:00'],4:['07:00:00','14:15:00'],5:['07:00:00','11:30:00'],6:['07:00:00','14:00:00'],0:null}}};save()}}
 function toast(m,t=''){navigator.vibrate?.(t=='er'?[80,40,80]:40);const e=document.createElement('div');e.className='toast '+t;e.textContent=m;$('#toasts').append(e);setTimeout(()=>e.remove(),4000)}
-function log(a){DB.audit.push({t:new Date().toISOString(),u:ME?.name||'-',a});save()}
-function modal(h){$('#mb').innerHTML=h;$('#mod').style.display='grid'}function closeM(){$('#mod').style.display='none';stopCam()}
+function log(a){DB.audit.push({t:new Date().toISOString(),u:ME?.name||'-',a});if(DB.audit.length>1500)DB.audit.splice(0,DB.audit.length-1500);save()}
+function modal(h){$('#mb').innerHTML=h;$('#mod').style.display='grid'}function closeM(){const v=$('#mb video');$('#mod').style.display='none';if(v){stopCam();$('#mb').innerHTML=''}}
 function ask(msg,fn){window._fn=fn;modal(`<h3>Konfirmasi</h3><p>${msg}</p><div class="row"><button class="btn o" onclick="closeM()">Batal</button><button class="btn" onclick="closeM();_fn()">Ya, lanjutkan</button></div>`)}
 $('#lf').onsubmit=async e=>{e.preventDefault();const h=await sha(lp.value),un=lu.value.trim(),b=$('#lf button');
-if(DB.cfg.sheetUrl){b.disabled=true;b.textContent='MASUK';const r=await api('login',{u:un,h});b.disabled=false;b.textContent='MASUK';
+if(DB.cfg.sheetUrl){b.disabled=true;b.textContent='MEMERIKSA…';const r=await api('login',{u:un,h});b.disabled=false;b.textContent='MASUK';
 if(r&&r.err=='auth')return toast('Username/NIP atau password salah','er');
 if(r&&r.ok){applyPull(r);PULLED=1}else if(!r)toast('Google Sheets tidak terjangkau'+(LASTERR?' ('+LASTERR+')':'')+' — memakai data lokal. Data TIDAK dikirim ke Sheets sebelum berhasil terhubung.','er');else if(r.empty)toast(ERRT.empty,'er')}
 const u=DB.users.find(x=>x.u==un&&x.h==h);if(!u)return toast('Username/NIP atau password salah','er');ME=u;log('Login');$('#login').style.display='none';$('#app').style.display='block';view=u.role=='PEGAWAI'?'scan':'dash';$('#un').textContent=u.name;$('#ur').textContent=u.role;buildNav();go(view)};
 function logout(){log('Logout');stopCam();ME=null;PULLED=0;$('#app').style.display='none';$('#login').style.display='grid';lp.value=''}
 ['click','keydown','touchstart'].forEach(e=>addEventListener(e,()=>last=Date.now()));
-setInterval(()=>{const n=new Date();if($('#clk'))$('#clk').textContent=DAYS[n.getDay()]+', '+n.getDate()+' '+MON[n.getMonth()]+' '+n.getFullYear()+' '+hm(n);if(ME&&Date.now()-last>9e5){toast('Sesi berakhir');logout()}},1000);
-$('#bell').onclick=()=>modal(`<h3>Notifikasi</h3>${DB.notif.slice(-8).reverse().map(n=>`<p>• ${n}</p>`).join('')||'<p style="color:var(--mu)">Belum ada notifikasi.</p>'}<button class="btn" onclick="closeM()">Tutup</button>`);
-const notif=m=>{DB.notif.push(new Date().toLocaleTimeString('id')+' — '+m);save()};
-const MENU={ADMIN:[['dash','📊','Dashboard'],['scan','📷','Scan Wajah'],['emp','👥','Data GTK'],['doc','📁','Dokumen'],['lap','📑','Laporan'],['kor','✏','Koreksi Absensi'],['rekap','📋','Rekap'],['leave','📝','Izin/Cuti'],['dl','🚗','Dinas Luar'],['print','🖨','Cetak Daftar Hadir'],['loc','📍','Lokasi Absensi'],['sched','🗓','Jadwal'],['sheets','📊','Google Sheets'],['set','⚙','Pengaturan']],
-'KEPALA SEKOLAH':[['dash','📊','Dashboard'],['rekap','📋','Rekap'],['leave','📝','Verifikasi Izin'],['lap','📑','Laporan'],['print','🖨','Cetak Daftar Hadir'],['prof','👤','Profil']],OPERATOR:[['dash','📊','Dashboard'],['emp','👥','Data GTK'],['doc','📁','Dokumen'],['lap','📑','Laporan'],['leave','📝','Input Izin/Cuti'],['dl','🚗','Dinas Luar'],['kor','✏','Koreksi Absensi'],['rekap','📋','Rekap'],['print','🖨','Cetak Daftar Hadir'],['prof','👤','Profil']],PEGAWAI:[['scan','📷','Scan Wajah'],['dl','🚗','Dinas Luar'],['rekap','📋','Riwayat'],['leave','📝','Pengajuan'],['prof','👤','Profil']]};
+setInterval(()=>{const n=new Date();if($('#clk'))$('#clk').textContent=DAYS[n.getDay()]+', '+n.getDate()+' '+MON[n.getMonth()]+' '+n.getFullYear()+' '+hm(n);if(ME&&view!='kode'&&Date.now()-last>9e5){toast('Sesi berakhir');logout()}},1000);
+$('#bell').onclick=()=>modal(`<h3>Notifikasi</h3>${DB.notif.slice(-8).reverse().map(n=>`<p>• ${esc(n)}</p>`).join('')||'<p style="color:var(--mu)">Belum ada notifikasi.</p>'}<button class="btn" onclick="closeM()">Tutup</button>`);
+const notif=m=>{DB.notif.push(new Date().toLocaleTimeString('id')+' — '+m);if(DB.notif.length>50)DB.notif.splice(0,DB.notif.length-50);save()};
+const MENU={ADMIN:[['dash','📊','Dashboard'],['scan','📷','Scan Wajah'],['emp','👥','Data GTK'],['doc','📁','Dokumen'],['lap','📑','Laporan'],['kor','✏','Koreksi Absensi'],['rekap','📋','Rekap'],['leave','📝','Izin/Cuti'],['dl','🚗','Dinas Luar'],['print','🖨','Cetak Daftar Hadir'],['loc','📍','Lokasi Absensi'],['sched','🗓','Jadwal'],['sheets','📊','Google Sheets'],['chk','🔎','Perlu Diperiksa'],['kode','🔢','Kode Presensi'],['set','⚙','Pengaturan']],
+'KEPALA SEKOLAH':[['dash','📊','Dashboard'],['rekap','📋','Rekap'],['leave','📝','Verifikasi Izin'],['chk','🔎','Perlu Diperiksa'],['lap','📑','Laporan'],['print','🖨','Cetak Daftar Hadir'],['prof','👤','Profil']],OPERATOR:[['dash','📊','Dashboard'],['emp','👥','Data GTK'],['doc','📁','Dokumen'],['lap','📑','Laporan'],['leave','📝','Input Izin/Cuti'],['dl','🚗','Dinas Luar'],['kor','✏','Koreksi Absensi'],['rekap','📋','Rekap'],['print','🖨','Cetak Daftar Hadir'],['prof','👤','Profil']],PEGAWAI:[['scan','📷','Scan Wajah'],['dl','🚗','Dinas Luar'],['rekap','📋','Riwayat'],['leave','📝','Pengajuan'],['prof','👤','Profil']]};
 function buildNav(){const m=MENU[ME.role];$('#nav').innerHTML=m.map(([k,i,t])=>`<div class="nav" data-k="${k}" onclick="go('${k}')">${i}<span class="t">${t}</span></div>`).join('');
 const b=ME.role=='OPERATOR'?[['dash','🏠','Beranda'],['emp','👥','GTK'],['doc','📁','Dokumen'],['lap','📑','Laporan'],['prof','👤','Profil']]:ME.role=='PEGAWAI'?[['prof','🏠','Beranda'],['rekap','📋','Riwayat'],['scan','📷','Scan'],['leave','📝','Izin/Cuti'],['dl','🚗','Dinas Luar']]:[['dash','🏠','Beranda'],['scan','📷','Scan'],['rekap','📋','Riwayat'],['prof','👤','Profil']];
 $('#bn').innerHTML=b.map(([k,i,t])=>`<div data-k="${k}" class="${k=='scan'?'sc':''}" onclick="go('${k}')"><i>${i}</i>${k=='scan'?'':t}</div>`).join('')}
-function go(v){if(v=='dash'&&ME.role=='PEGAWAI')v='prof';if(ME.role=='OPERATOR'&&v=='scan')v='dash';if(ME.role=='PEGAWAI'&&meEmp()&&!okF(meEmp())&&v!='regface'){if(v!='scan')toast('Daftarkan wajah Anda terlebih dahulu','er');v='regface'}if(v=='scan'&&ME.role=='KEPALA SEKOLAH'){toast('Menu scan khusus pegawai','er');v='dash'}stopCam();view=v;document.querySelectorAll('[data-k]').forEach(e=>e.classList.toggle('on',e.dataset.k==v));
-$('#mn').innerHTML='';({dl:vDL,dash:ME.role=='OPERATOR'?vDashOp:vDash,doc:vDoc,lap:vLap,kor:vKor,scan:vScan,emp:vEmp,rekap:vRekap,leave:vLeave,print:vPrint,loc:vLoc,sched:vSched,sheets:vSheets,regface:vRegFace,set:vSet,prof:vProf})[v]();scrollTo(0,0)}
+function go(v){if(v=='dash'&&ME.role=='PEGAWAI')v='prof';if(ME.role=='OPERATOR'&&v=='scan')v='dash';if(ME.role=='PEGAWAI'&&meEmp()&&!okF(meEmp())&&v!='regface'){if(v!='scan')toast('Daftarkan wajah Anda terlebih dahulu','er');v='regface'}if(v=='scan'&&ME.role=='KEPALA SEKOLAH'){toast('Menu scan khusus pegawai','er');v='dash'}if(DEFH.includes(ME.h)&&v!='prof'){toast('Ganti sandi bawaan terlebih dahulu (menu Profil)','er');v='prof'}stopCam();view=v;document.querySelectorAll('[data-k]').forEach(e=>e.classList.toggle('on',e.dataset.k==v));
+$('#mn').innerHTML='';({dl:vDL,dash:ME.role=='OPERATOR'?vDashOp:vDash,doc:vDoc,lap:vLap,kor:vKor,scan:vScan,emp:vEmp,rekap:vRekap,leave:vLeave,print:vPrint,loc:vLoc,sched:vSched,sheets:vSheets,kode:vKode,chk:vChk,regface:vRegFace,set:vSet,prof:vProf})[v]();scrollTo(0,0)}
 const emp=n=>DB.emp.find(e=>e.nip==n),meEmp=()=>emp(ME.u),active=()=>DB.emp.filter(e=>e.active);
 const lv=(nip,d)=>DB.leave.find(l=>l.nip==nip&&l.d==d&&l.status=='Disetujui');
 function sched(d){return DB.cfg.holidays.includes(ymd(d))?null:DB.cfg.sched[d.getDay()]}
@@ -175,7 +175,9 @@ $('#mn').innerHTML=`<h2>${ME.role=='ADMIN'?'Dashboard Admin':'Dashboard Kepala S
 <div class="card"><h3>Persentase Kehadiran Hari Ini</h3><b style="font-size:40px;color:var(--ok)">${pct}%</b><div style="height:10px;background:var(--bd);border-radius:9px"><div style="width:${pct}%;height:100%;background:var(--ok);border-radius:9px"></div></div><p style="color:var(--mu)">Rekap bulan ini: ${mo.length} rekam masuk, ${mo.filter(a=>a.late).length} terlambat, ${DB.leave.filter(l=>l.d.slice(0,7)==s.slice(0,7)&&l.status=='Disetujui').length} ketidakhadiran.</p></div></div>
 <div class="card"><h3>Aksi Cepat</h3><div class="row bt"><button class="btn" onclick="go('rekap')">LIHAT REKAP</button><button class="btn g" onclick="go('leave')">VERIFIKASI IZIN (${DB.leave.filter(l=>l.status=='Menunggu').length})</button><button class="btn o" onclick="go('print')">CETAK DAFTAR HADIR</button></div></div>`}
 // ---- camera / face / gps
-function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null}
+let GW=null;function gpsWatch(){if(GW!=null||!navigator.geolocation||(DB.cfg.sim&&ME&&ME.role=='ADMIN'))return;try{GW=navigator.geolocation.watchPosition(p=>{GPSDENY=0;GP={c:p.coords,t:Date.now()}},e=>{GPSDENY=e&&e.code==1?1:0},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}catch(e){}}
+function gpsStop(){if(GW!=null){try{navigator.geolocation.clearWatch(GW)}catch(e){}GW=null}}
+function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;gpsStop()}
 async function openCam(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});const v=$('#vid');v.srcObject=stream;await v.play();return 1}catch(e){toast('Kamera tidak dapat diakses. Izinkan akses kamera.','er')}}
 function vec(){const v=$('#vid'),c=document.createElement('canvas');c.width=c.height=20;const x=c.getContext('2d'),w=v.videoWidth,h=v.videoHeight,s=Math.min(w,h)*.6;x.drawImage(v,(w-s)/2,(h-s)/2,s,s,0,0,20,20);const d=x.getImageData(0,0,20,20).data,r=[];for(let i=0;i<d.length;i+=4)r.push(.3*d[i]+.59*d[i+1]+.11*d[i+2]);const m=r.reduce((a,b)=>a+b)/r.length,z=r.map(p=>p-m),n=Math.hypot(...z)||1;return z.map(p=>+(p/n).toFixed(3))}
 const cos=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
@@ -191,36 +193,36 @@ async function capFaces(el,T){try{await loadFA()}catch(e){el.textContent='Model 
 const out=[];for(let i=0;i<T.length;i++){el.textContent=T[i]+` (${i+1}/${T.length})`;await slp(1200);let f=null;for(let k=0;k<8&&!f;k++){f=await faceDesc();if(!f)await slp(400)}
 if(!f){el.textContent='Wajah tidak terdeteksi. Perbaiki cahaya/posisi lalu ulangi.';return null}out.push(f.d)}
 if(out.some(d=>dst(d,out[0])>.6)){el.textContent='Sampel wajah tidak konsisten. Ulangi dengan satu wajah saja.';return null}return out}
-async function faceLand(){const r=await faceapi.detectSingleFace($('#vid'),new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.5})).withFaceLandmarks();if(!r)return null;const L=r.landmarks,ea=p=>(Math.hypot(p[1].x-p[5].x,p[1].y-p[5].y)+Math.hypot(p[2].x-p[4].x,p[2].y-p[4].y))/(2*Math.hypot(p[0].x-p[3].x,p[0].y-p[3].y));return{box:r.detection.box,ear:(ea(L.getLeftEye())+ea(L.getRightEye()))/2}}
-async function autoScan(){const id=++ASid,R=$('#sr');gps().catch(()=>{});R.innerHTML='<div class="res">Memuat deteksi wajah…</div>';
+async function faceLand(){const r=await faceapi.detectSingleFace($('#vid'),new faceapi.TinyFaceDetectorOptions({inputSize:160,scoreThreshold:.4})).withFaceLandmarks();if(!r)return null;const L=r.landmarks,ea=p=>(Math.hypot(p[1].x-p[5].x,p[1].y-p[5].y)+Math.hypot(p[2].x-p[4].x,p[2].y-p[4].y))/(2*Math.hypot(p[0].x-p[3].x,p[0].y-p[3].y));return{box:r.detection.box,ear:(ea(L.getLeftEye())+ea(L.getRightEye()))/2}}
+async function autoScan(){const id=++ASid,R=$('#sr');gpsWatch();gps().catch(()=>{});R.innerHTML='<div class="res">Memuat deteksi wajah…</div>';
 try{await loadFA()}catch(e){if(id==ASid)R.innerHTML='<div class="res no"><b>Model deteksi wajah gagal dimuat.</b><br>Periksa internet, lalu buka ulang menu Scan.</div>';return}
-let base=0,n=0,closed=0,bl=0,okT=0,dd=null,mm=null,ld=0,lm='';const hint=m=>{const bt=$('#sb');if(id==ASid&&!(bt&&bt.disabled))R.innerHTML=`<div class="res" style="opacity:.9">${m}</div>`};
+let base=0,n=0,closed=0,bl=0,okT=0,dd=null,mm=null,ld=0,lm='',miss=0;const need=DB.cfg.blink!==0,hint=m=>{const bt=$('#sb');if(id==ASid&&!(bt&&bt.disabled))R.innerHTML=`<div class="res" style="opacity:.9">${m}</div>`};
 while(id==ASid&&view=='scan'&&stream){let f=null;try{f=await faceLand()}catch(e){}
 if(id!=ASid)return;
-if(!f){base=n=closed=bl=okT=0;lm='';hint('Posisikan wajah di dalam bingkai');await slp(150);continue}
-if(!inFrame(f.box)){base=n=closed=bl=okT=0;hint('Dekatkan wajah ke kamera, usahakan di tengah');await slp(150);continue}
-let now=Date.now();
+if(!f||!inFrame(f.box)){miss++;if(miss>2)hint(!f?'Posisikan wajah di dalam bingkai':'Dekatkan wajah ke kamera, usahakan di tengah');if(miss>8){base=n=closed=bl=okT=0;lm=''}await slp(60);continue}
+miss=0;let now=Date.now();
 if(!base)base=f.ear;
-if(f.ear<base*.78&&n>=3)closed=1;
-else{if(f.ear>=base*.85)base=base*.9+f.ear*.1;n++;if(closed&&f.ear>=base*.85){closed=0;bl=now}}
-if(now-okT>5000&&now-ld>450){ld=now;const d=await faceDesc();if(id!=ASid)return;
+if(f.ear<base*.85&&n>=2)closed=1;
+else{if(f.ear>=base*.9)base=base*.8+f.ear*.2;n++;if(closed&&f.ear>=base*.9){closed=0;bl=now}}
+if(now-okT>10000&&now-ld>300){ld=now;const d=await faceDesc();if(id!=ASid)return;
 if(d){const m=matchFace(d.d);lm=m.n?'jarak '+m.dist.toFixed(2)+' (batas '+TH+')':'belum ada data wajah, registrasi ulang';if(m.e&&m.dist<=TH){okT=Date.now();dd=d.d;mm=m}}}
 now=Date.now();
-if(bl&&now-bl>8000)bl=0;
-if(bl&&okT&&now-okT<5000){const r=await doScan(dd,MODE);if(r){if(mm.dist<=.55){const fe=mm.e.faces;fe.push(dd);if(fe.length>9)fe.splice(3,1);save()}return}
-if(GPSDENY)return;await slp(4000);bl=okT=0;base=n=0;continue}
-hint(okT&&now-okT<5000?'✅ Wajah dikenali. <b>Kedipkan mata</b> untuk '+ML():bl?'Mencocokkan wajah…<br><small>'+lm+'</small>':'Hadapkan wajah ke kamera, lalu <b>kedipkan mata</b> ('+ML()+')'+(lm?'<br><small>'+lm+'</small>':''));
-await slp(30)}}
+if(bl&&now-bl>12000)bl=0;
+if((!need||bl)&&okT&&now-okT<10000){const r=await doScan(dd,MODE);if(r){if(mm.dist<=.55){const fe=mm.e.faces;fe.push(dd);if(fe.length>9)fe.splice(3,1);save()}return}
+if(GPSDENY)return;await slp(2500);bl=okT=0;closed=0;base=n=0;continue}
+hint(okT&&now-okT<10000?'✅ Wajah dikenali. '+(need?'<b>Kedipkan mata</b> untuk '+ML():'Memproses…'):bl?'Mencocokkan wajah…<br><small>'+lm+'</small>':'Hadapkan wajah ke kamera'+(need?', lalu <b>kedipkan mata</b> ('+ML()+')':'')+(lm?'<br><small>'+lm+'</small>':''));
+await slp(20)}}
+
 let MODE='HM';const MODES=[['HM','Harian Masuk'],['HP','Harian Pulang'],['D3M','D3 Masuk'],['D3P','D3 Pulang']],ML=()=>MODES.find(m=>m[0]==MODE)[1];
 function modeBtns(e){const t=ymd(new Date()),a=e&&DB.att.find(x=>x.nip==e.nip&&x.d==t),dl=e&&dlToday(e.nip),d3=!!(dl&&dl.type=='D3');
-MODE=!a?(d3?'D3M':'HM'):!a.out?(d3?'D3P':'HP'):'HP';
-return`<div id="mb" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:12px auto 0">${MODES.filter(m=>m[0][0]!='D'||d3).map(m=>`<button class="btn ${m[0]==MODE?'g':'o'}" data-m="${m[0]}" onclick="setMode('${m[0]}')">${m[1]}</button>`).join('')}</div>`}
-function setMode(m){MODE=m;document.querySelectorAll('#mb .btn').forEach(x=>x.className='btn '+(x.dataset.m==m?'g':'o'))}
+MODE=!a?(d3?'D3M':'HM'):!a.out?((d3||a.inT)?'D3P':'HP'):'HP';
+return`<div id="mdb" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:12px auto 0">${MODES.map(m=>`<button class="btn ${m[0]==MODE?'g':'o'}" data-m="${m[0]}" onclick="setMode('${m[0]}')">${m[1]}</button>`).join('')}</div>`}
+function setMode(m){MODE=m;document.querySelectorAll('#mdb .btn').forEach(x=>x.className='btn '+(x.dataset.m==m?'g':'o'))}
 async function faceOK(){if(!window.FaceDetector)return 1;try{return(await new FaceDetector().detect($('#vid'))).length>0}catch(e){return 1}}
-let GP=null,GPSDENY=0;const gps=()=>new Promise((ok,no)=>{if(DB.cfg.sim)return ok({latitude:DB.cfg.lat+.0002,longitude:DB.cfg.lng+.0001,accuracy:15});if(GP&&Date.now()-GP.t<90000)return ok(GP.c);if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(p=>{GPSDENY=0;GP={c:p.coords,t:Date.now()};ok(p.coords)},e=>{GPSDENY=e&&e.code==1?1:0;no(e)},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})});
+let GP=null,GPSDENY=0;const gps=()=>new Promise((ok,no)=>{if(DB.cfg.sim&&ME&&ME.role=='ADMIN')return ok({latitude:DB.cfg.lat+.0002,longitude:DB.cfg.lng+.0001,accuracy:15});if(GP&&Date.now()-GP.t<45000)return ok(GP.c);if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(p=>{GPSDENY=0;GP={c:p.coords,t:Date.now()};ok(p.coords)},e=>{GPSDENY=e&&e.code==1?1:0;no(e)},{enableHighAccuracy:true,timeout:15000,maximumAge:30000})});
 function dist(a,b,c,d){const R=6371000,r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function mapSVG(dm,rad){const sc=130/(Math.max(rad,dm||0)*1.2),px=dm==null?null:[150+dm.x*sc,150-dm.y*sc];return `<svg viewBox="0 0 300 300" style="width:100%;max-width:300px;border-radius:16px;background:#dbeafe;display:block"><circle cx="150" cy="150" r="${rad*sc}" fill="rgba(22,163,74,.2)" stroke="#16a34a" stroke-width="2" stroke-dasharray="5"/><text x="150" y="140" text-anchor="middle" font-size="18">🏫</text><text x="150" y="${150+rad*sc+14}" text-anchor="middle" font-size="10" fill="#1e3a8a">Radius ${rad} m</text>${px?`<circle cx="${px[0]}" cy="${px[1]}" r="7" fill="#dc2626" stroke="#fff" stroke-width="2"/>`:''}</svg>`}
-function vScan(){const e=meEmp();$('#mn').innerHTML=`<h2>SCAN WAJAH UNTUK ABSENSI</h2>${dlBanner()}<div class="card"><div class="cam"><video id="vid" playsinline muted></video>${FG()}</div><p style="text-align:center;color:var(--mu)">Posisikan wajah di dalam garis putus-putus</p>${modeBtns(e)}<div id="sb" style="text-align:center;margin-top:8px"></div><div id="sr"></div></div>
+function mapSVG(dm,rad){const dd=dm?Math.hypot(dm.x,dm.y):0,sc=130/(Math.max(rad,dd)*1.2),px=dm==null?null:[150+dm.x*sc,150-dm.y*sc];return `<svg viewBox="0 0 300 300" style="width:100%;max-width:300px;border-radius:16px;background:#dbeafe;display:block"><circle cx="150" cy="150" r="${rad*sc}" fill="rgba(22,163,74,.2)" stroke="#16a34a" stroke-width="2" stroke-dasharray="5"/><text x="150" y="140" text-anchor="middle" font-size="18">🏫</text><text x="150" y="${150+rad*sc+14}" text-anchor="middle" font-size="10" fill="#1e3a8a">Radius ${rad} m</text>${px?`<circle cx="${px[0]}" cy="${px[1]}" r="7" fill="#dc2626" stroke="#fff" stroke-width="2"/>`:''}</svg>`}
+function vScan(){const e=meEmp();$('#mn').innerHTML=`<h2>SCAN WAJAH UNTUK ABSENSI</h2>${dlBanner()}<div class="card"><div class="cam"><video id="vid" playsinline muted></video>${FG()}</div><p style="text-align:center;color:var(--mu)">Posisikan wajah di dalam garis putus-putus</p>${modeBtns(e)}${ME.role=='PEGAWAI'?'<div id="kcw" style="display:none;max-width:420px;margin:10px auto 0"><label>Kode presensi (lihat layar di sekolah)</label><input id="kc" inputmode="numeric" maxlength="6" placeholder="6 digit" autocomplete="off"></div>':''}<div id="sb" style="text-align:center;margin-top:8px"></div><div id="sr"></div></div>
 <div class="card"><h3>📍 TITIK ABSENSI SEKOLAH ${DB.cfg.locked?'🔒':''}</h3>Lat: ${DB.cfg.lat} · Lng: ${DB.cfg.lng} · Radius: ${DB.cfg.rad} m</div>`;
 if(!e)toast('Akun ini tidak terhubung data pegawai','er');openCam().then(ok=>ok&&autoScan())}
 async function doScan(D0,MD){MD=MD||MODE;if(!D0){toast('Kedipkan mata ke kamera untuk presensi','er');return}const b=$('#sb'),R=$('#sr');if(!stream)return toast('Kamera belum aktif','er');b.disabled=true;b.textContent='Memproses...';const fail=(m,n)=>{R.innerHTML=`<div class="res no"><b>${m}</b></div>`;toast(m,'er');n&&notif(n);b.disabled=false;b.textContent=''};
@@ -230,14 +232,15 @@ const mt=matchFace(f0.d),best=mt.e;
 if(!mt.n)return fail('DATA WAJAH BARU BELUM ADA DI PERANGKAT INI','Registrasi wajah ulang diperlukan.');
 if(!best||mt.dist>TH)return fail('WAJAH TIDAK TERDAFTAR (jarak '+mt.dist.toFixed(2)+', batas '+TH+')','Wajah tidak dikenali.');
 if(ME.role=='PEGAWAI'&&best.nip!=ME.u)return fail('WAJAH TIDAK SESUAI AKUN LOGIN');
-let c;try{c=await gps()}catch(e){return fail('GPS belum aktif / izin lokasi ditolak','Aktifkan GPS & izinkan lokasi di browser.')}
-const d=dist(DB.cfg.lat,DB.cfg.lng,c.latitude,c.longitude),ok=d<=DB.cfg.rad,dx=(c.longitude-DB.cfg.lng)*111320*Math.cos(DB.cfg.lat*Math.PI/180),dy=(c.latitude-DB.cfg.lat)*110574,m=mapSVG({x:dx,y:dy},DB.cfg.rad);
-const d3=MD[0]=='D',_d0=dlToday(best.nip),_dl=d3?(_d0&&_d0.type=='D3'?_d0:null):(_d0&&_d0.type!='D3'?_d0:null);if(d3&&!_dl)return fail('Tidak ada dinas luar dalam kota (D3) hari ini','Pengajuan D3 belum ada atau belum disetujui.');if(!ok&&!_dl){R.innerHTML=`<div class="res no"><b>🔴 ABSENSI DITOLAK</b><br><b style="font-size:17px">⚠️ Anda berada dalam area Red Zone</b><br>Anda berada di luar area absensi sekolah.<br>Jarak dari sekolah: ${Math.round(d)} m (radius ${DB.cfg.rad} m)</div>${m}`;toast('Anda berada dalam area Red Zone','er');notif('Anda berada dalam area Red Zone — di luar area absensi.');log('Absensi ditolak (Red Zone, luar radius) '+best.nip);b.disabled=false;b.textContent='';return}
-const n=new Date(),s=ymd(n),sc=sched(n);let a=DB.att.find(x=>x.nip==best.nip&&x.d==s),jenis,st;const loc={lat:+c.latitude.toFixed(6),lng:+c.longitude.toFixed(6),acc:Math.round(c.accuracy),dist:Math.round(d),valid:1,ts:n.toISOString()};if(_dl){loc.dl=_dl.type;loc.out=ok?0:1}
+let c;try{c=await gps()}catch(e){return fail('GPS belum aktif / izin lokasi ditolak','Aktifkan GPS & izinkan lokasi di browser.')}if(c.accuracy>100)return fail('Akurasi GPS terlalu rendah ('+Math.round(c.accuracy)+' m). Pindah ke area terbuka lalu coba lagi.');const lk='sipp_lc_'+best.nip,cl=c.latitude+','+c.longitude,pp=(localStorage.getItem(lk)||'').split(','),gap=pp.length==3?dist(+pp[0],+pp[1],c.latitude,c.longitude):0,sus=(c.accuracy<=1||pp.slice(0,2).join(',')===cl||(gap>500&&gap/Math.max(1,(Date.now()-pp[2])/1000)>40))&&!DB.cfg.sim;
+const d=dist(DB.cfg.lat,DB.cfg.lng,c.latitude,c.longitude),ok=d<=DB.cfg.rad+Math.min(c.accuracy||0,20),dx=(c.longitude-DB.cfg.lng)*111320*Math.cos(DB.cfg.lat*Math.PI/180),dy=(c.latitude-DB.cfg.lat)*110574,m=mapSVG({x:dx,y:dy},DB.cfg.rad);
+const d3=MD[0]=='D',_d0=dlToday(best.nip),_dl=d3?(_d0&&_d0.type=='D3'?_d0:{type:'D3',auto:1}):(_d0&&_d0.type!='D3'?_d0:null);if(!ok&&!_dl){R.innerHTML=`<div class="res no"><b>🔴 ABSENSI DITOLAK</b><br><b style="font-size:17px">⚠️ Anda berada dalam area Red Zone</b><br>Anda berada di luar area absensi sekolah.<br>Jarak dari sekolah: ${Math.round(d)} m (radius ${DB.cfg.rad} m)</div>${m}`;toast('Anda berada dalam area Red Zone','er');notif('Anda berada dalam area Red Zone — di luar area absensi.');log('Absensi ditolak (Red Zone, luar radius) '+best.nip);b.disabled=false;b.textContent='';return}
+let kt=0;if(ok&&sus&&ME.role=='PEGAWAI'){const kc=($('#kc')?.value||'').trim();if(!/^\d{6}$/.test(kc)){$('#kcw').style.display='block';return fail('GPS terdeteksi tidak wajar. Masukkan kode presensi dari layar sekolah, lalu ulangi.','GPS tidak wajar, kode presensi diminta.')}const kr=await api('chk',{c:kc});if(!kr||!kr.ok)return fail('Kode tidak dapat diperiksa (butuh internet)','Periksa koneksi internet.');if(!kr.valid){$('#kc').value='';return fail('Kode presensi salah atau kedaluwarsa','Kode presensi salah.')}kt=kr.ts}
+const n=new Date(),s=ymd(n),sc=sched(n);let a=DB.att.find(x=>x.nip==best.nip&&x.d==s),jenis,st;const loc={lat:+c.latitude.toFixed(6),lng:+c.longitude.toFixed(6),acc:Math.round(c.accuracy),dist:Math.round(d),valid:1,sus:sus&&!kt?1:0,kode:kt?1:0,ts:n.toISOString()};if(_dl){loc.dl=_dl.type;loc.out=ok?0:1;if(_dl.auto)loc.auto=1}
 const isM=MD=='HM'||MD=='D3M',jm=d3?'D3_MASUK':'HARIAN_MASUK',jp=d3?'D3_PULANG':'HARIAN_PULANG';if(isM&&a){R.innerHTML=`<div class="res no"><b>Anda sudah absen masuk hari ini</b></div>`;toast('Anda sudah absen masuk hari ini','er');b.disabled=false;b.textContent='';return 1}if(!isM&&!a)return fail('Belum ada absen masuk hari ini','Lakukan absen masuk terlebih dahulu.');if(isM){let late=0;if(sc){const[h,mi,se]=sc[0].split(':').map(Number),lim=new Date(n);lim.setHours(h,mi+DB.cfg.late,se,0);late=n>lim&&!_dl?1:0}a={d:s,nip:best.nip,in:hm(n),inLoc:loc,late,dl:_dl?_dl.type:undefined,inT:d3?'D3_MASUK':undefined};DB.att.push(a);jenis=jm;st=late?'TERLAMBAT':'TEPAT WAKTU';notif('Absensi masuk berhasil.')}
 else if(!a.out){a.out=hm(n);a.outLoc=loc;if(d3)a.outT='D3_PULANG';jenis=jp;const early=sc&&hm(n)<sc[1]&&!_dl;st=early?'PULANG LEBIH AWAL':'PULANG SESUAI JADWAL';a.early=early?1:0;notif('Absensi pulang berhasil.')}
 else{R.innerHTML=`<div class="res no"><b>Anda sudah melakukan absensi masuk dan pulang hari ini</b></div>`;toast('Anda sudah melakukan absensi masuk','er');b.disabled=false;b.textContent='';return 1}
-save();log('Absensi '+jenis+' '+best.nip);sync(rec(best,jenis,st,n,loc)).then(ok=>ok&&toast('Tersimpan ke Google Sheets','ok'));R.innerHTML=`<div class="res"><b>✓ WAJAH TERIDENTIFIKASI</b><br>Nama: ${best.name}<br>NIP: ${best.nip}<br>Jabatan: ${best.jab}<br>Tanggal: ${DAYS[n.getDay()]}, ${s}<br>Jam: ${hm(n)} (${jenis.replace('_',' ')})<br>Status: ${st}<br>Lokasi: ${loc.lat}, ${loc.lng} (±${loc.acc} m) 🟢 ${_dl?'DINAS LUAR '+(_dl.type=='D3'?'DALAM KOTA':'LUAR KOTA')+(ok?'':' — di luar area sekolah'):'LOKASI VALID'}<br>Jarak dari sekolah: ${loc.dist} m</div>${m}`;toast('ABSENSI BERHASIL','ok');b.disabled=false;b.textContent='';return 1}
+localStorage.setItem(lk,cl+','+Date.now());save();log('Absensi '+jenis+' '+best.nip);sync(rec(best,jenis,st,n,loc)).then(ok=>ok&&toast('Tersimpan ke Google Sheets','ok'));R.innerHTML=`<div class="res"><b>✓ WAJAH TERIDENTIFIKASI</b><br>Nama: ${esc(best.name)}<br>NIP: ${best.nip}<br>Jabatan: ${esc(best.jab)}<br>Tanggal: ${DAYS[n.getDay()]}, ${s}<br>Jam: ${hm(n)} (${jenis.replace('_',' ')})<br>Status: ${st}<br>Lokasi: ${loc.lat}, ${loc.lng} (±${loc.acc} m) 🟢 ${_dl?'DINAS LUAR '+(_dl.type=='D3'?'DALAM KOTA':'LUAR KOTA')+(ok?'':' — di luar area sekolah'):'LOKASI VALID'}<br>Jarak dari sekolah: ${loc.dist} m</div>${m}`;toast('ABSENSI BERHASIL','ok');b.disabled=false;b.textContent='';return 1}
 // ---- employees
 const toggleEmp=n=>ask('Ubah status aktif pegawai?',()=>{const e=emp(n);e.active=e.active?0:1;log('Status pegawai '+n);go('emp')});
 const resetFace=n=>ask('Reset data wajah pegawai ini? Wajah di perangkat pegawai ikut terhapus saat sinkron, dan pegawai harus registrasi ulang.',()=>{emp(n).faces=[];emp(n).dev='RESET';log('Reset wajah '+n);go('emp')});
@@ -245,16 +248,16 @@ function regFace(n){modal(`<h3>Registrasi Wajah — ${emp(n).name}</h3><div clas
 openCam().then(()=>{$('#rb').onclick=async()=>{let arr;arr=await capFaces($('#rg'),['Hadap lurus','Tengok sedikit ke kiri','Tengok sedikit ke kanan']);if(!arr)return;emp(n).faces=arr;log('Registrasi wajah '+n);closeM();go('emp');toast('Wajah terdaftar','ok')}})}
 // ---- recap
 function monthDays(y,m){const r=[];for(let d=new Date(y,m,1);d.getMonth()==m;d.setDate(d.getDate()+1))r.push(new Date(d));return r}
-function filt(){const t=new Date();return`<div class="row"><div><label>Bulan</label><select id="fm">${MON.map((m,i)=>`<option value="${i}" ${i==t.getMonth()?'selected':''}>${m}</option>`)}</select></div><div><label>Tahun</label><input id="fy" type="number" value="${t.getFullYear()}"></div>${ME.role=='PEGAWAI'?'':`<div><label>Pegawai</label><select id="fe">${active().map(e=>`<option value="${e.nip}">${e.name}</option>`)}</select></div>`}</div>`}
+function filt(){const t=new Date();return`<div class="row"><div><label>Bulan</label><select id="fm">${MON.map((m,i)=>`<option value="${i}" ${i==t.getMonth()?'selected':''}>${m}</option>`).join('')}</select></div><div><label>Tahun</label><input id="fy" type="number" value="${t.getFullYear()}"></div>${ME.role=='PEGAWAI'?'':`<div><label>Pegawai</label><select id="fe">${active().map(e=>`<option value="${esc(e.nip)}">${esc(e.name)}</option>`).join('')}</select></div>`}</div>`}
 const selNip=()=>ME.role=='PEGAWAI'?ME.u:$('#fe').value;
 function rows(nip,y,m){return monthDays(y,m).map((d,i)=>{const s=ymd(d),a=DB.att.find(x=>x.nip==nip&&x.d==s),sc=sched(d),l=lv(nip,s);return{d,s,a,sc,l,st:dayStat(nip,d),i}})}
 function vRekap(){$('#mn').innerHTML=`<h2>${ME.role=='PEGAWAI'?'Riwayat Absensi':'Rekap Kehadiran'}</h2><div class="card">${filt()}<button class="btn" onclick="drawRekap()">Tampilkan</button> <button class="btn o" onclick="xls()">📊 EXPORT EXCEL</button> <button class="btn o" onclick="go('print')">🖨 Cetak</button><div class="tw" id="rt"></div></div>`;['fm','fy','fe'].forEach(i=>$('#'+i)&&($('#'+i).onchange=drawRekap));drawRekap()}
-function drawRekap(){const n=selNip(),e=emp(n);$('#rt').innerHTML=e?`<table><tr><th>NO<th>TANGGAL<th>HARI<th>NAMA<th>NIP<th>JADWAL<th>MASUK<th>PULANG<th>STATUS<th>TERLAMBAT<th>LOKASI<th>KETERANGAN</tr>${rows(n,+fy.value,+fm.value).map(r=>`<tr><td>${r.i+1}<td>${r.s}<td>${DAYS[r.d.getDay()]}<td>${e.name}<td>${n}<td>${r.sc?r.sc[0].slice(0,5)+'-'+r.sc[1].slice(0,5):'Libur'}<td>${r.a?.in||'-'}<td>${r.a?.out||'-'}<td><span class="badge ${r.st[1]}">${r.st[0]}</span><td>${r.a?.late?'Ya':'-'}<td>${r.a?(r.a.manual?'Koreksi manual':r.a.dl?r.a.dl+' · '+r.a.inLoc.dist+' m':r.a.inLoc.dist+' m 🟢'):'-'}<td>${r.l?TYPES[r.l.type]:''}</tr>`).join('')}</table>`:'<p style="color:var(--mu)">Belum ada data pegawai.</p>'}
+function drawRekap(){const n=selNip(),e=emp(n);$('#rt').innerHTML=e?`<table><tr><th>NO<th>TANGGAL<th>HARI<th>NAMA<th>NIP<th>JADWAL<th>MASUK<th>PULANG<th>STATUS<th>TERLAMBAT<th>LOKASI<th>KETERANGAN</tr>${rows(n,+fy.value,+fm.value).map(r=>`<tr><td>${r.i+1}<td>${r.s}<td>${DAYS[r.d.getDay()]}<td>${esc(e.name)}<td>${n}<td>${r.sc?r.sc[0].slice(0,5)+'-'+r.sc[1].slice(0,5):'Libur'}<td>${r.a?.in||'-'}<td>${r.a?.out||'-'}<td><span class="badge ${r.st[1]}">${r.st[0]}</span><td>${r.a?.late?'Ya':'-'}<td>${r.a?(r.a.manual?'Koreksi manual':r.a.dl?r.a.dl+' · '+r.a.inLoc.dist+' m':r.a.inLoc.dist+' m '+(r.a.inLoc.sus?'⚠️ GPS dicurigai':'🟢')):'-'}<td>${r.l?TYPES[r.l.type]:''}</tr>`).join('')}</table>`:'<p style="color:var(--mu)">Belum ada data pegawai.</p>'}
 function dl(name,txt,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download=name;a.click()}
 function xls(){const n=selNip(),e=emp(n),R=rows(n,+fy.value,+fm.value);dl(fname(e,+fm.value,+fy.value)+'.xls',`<meta charset="utf-8"><table border="1"><tr><th>No<th>Tanggal<th>Hari<th>Nama<th>NIP<th>Masuk<th>Pulang<th>Status<th>Keterangan</tr>${R.map(r=>`<tr><td>${r.i+1}<td>${r.s}<td>${DAYS[r.d.getDay()]}<td>${e.name}<td>'${n}<td>${r.a?.in||''}<td>${r.a?.out||''}<td>${r.st[0]}<td>${r.l?TYPES[r.l.type]:''}</tr>`).join('')}</table>`,'application/vnd.ms-excel');log('Export Excel '+n)}
 // ---- leave
-function vLeave(){const isP=ME.role=='PEGAWAI',L=DB.leave.filter(l=>isP?l.nip==ME.u:1),can=ME.role=='ADMIN'||ME.role=='KEPALA SEKOLAH';$('#mn').innerHTML=`<h2>${ME.role=='OPERATOR'?'Input Izin / Cuti Pegawai':can?'Verifikasi Izin / Cuti':'Pengajuan Ketidakhadiran'}</h2>${ME.role=='KEPALA SEKOLAH'?'':`<div class="card"><h3>Ajukan</h3><div class="row"><div><label>Tanggal</label><input id="ld" type="date" value="${ymd(new Date())}"></div><div><label>Sampai tanggal (opsional)</label><input id="ld2" type="date"></div><div><label>Jenis</label><select id="lt">${Object.entries(TYPES).filter(([k])=>k!='D3'&&k!='DL').map(([k,v])=>`<option value="${k}">${k} — ${v}</option>`)}</select></div>${isP?'':`<div><label>Pegawai</label><select id="ln">${active().map(e=>`<option value="${e.nip}">${e.name}</option>`)}</select></div>`}</div><label>Keterangan</label><textarea id="lk"></textarea><label>Lampiran (nama berkas)</label><input type="file" id="la"><button class="btn" onclick="addLv()">Kirim Pengajuan</button></div>`}
-<div class="card"><div class="tw"><table><tr><th>TANGGAL<th>NAMA<th>JENIS<th>KETERANGAN<th>LAMPIRAN<th>STATUS<th>DISETUJUI OLEH<th>TGL<th></tr>${L.map(l=>`<tr><td>${l.d}<td>${emp(l.nip)?.name}<td>${l.type}<td>${l.note}${l.inp?`<br><small style="color:var(--mu)">Input: ${l.inp}</small>`:''}<td>${l.doc?`<a href="#" onclick="getDoc('${l.doc}');return false">${l.file}</a>`:l.data?`<a href="#" onclick="viewFile(${DB.leave.indexOf(l)});return false">${l.file}</a>`:l.file||'-'}<td><span class="badge ${l.status=='Disetujui'?'b-g':l.status=='Ditolak'?'b-r':'b-y'}">${l.status}</span><td>${l.by||'-'}<td>${l.at||'-'}<td>${can&&l.status=='Menunggu'?`<button class="btn s g" onclick="decide(${DB.leave.indexOf(l)},1)">Setujui</button> <button class="btn s r" onclick="decide(${DB.leave.indexOf(l)},0)">Tolak</button>`:''}</tr>`).join('')||'<tr><td colspan=9 style="color:var(--mu)">Belum ada pengajuan.</tr>'}</table></div></div>`}
+function vLeave(){const isP=ME.role=='PEGAWAI',L=DB.leave.filter(l=>isP?l.nip==ME.u:1),can=ME.role=='ADMIN'||ME.role=='KEPALA SEKOLAH';$('#mn').innerHTML=`<h2>${ME.role=='OPERATOR'?'Input Izin / Cuti Pegawai':can?'Verifikasi Izin / Cuti':'Pengajuan Ketidakhadiran'}</h2>${ME.role=='KEPALA SEKOLAH'?'':`<div class="card"><h3>Ajukan</h3><div class="row"><div><label>Tanggal</label><input id="ld" type="date" value="${ymd(new Date())}"></div><div><label>Sampai tanggal (opsional)</label><input id="ld2" type="date"></div><div><label>Jenis</label><select id="lt">${Object.entries(TYPES).filter(([k])=>k!='D3'&&k!='DL').map(([k,v])=>`<option value="${k}">${k} — ${v}</option>`).join('')}</select></div>${isP?'':`<div><label>Pegawai</label><select id="ln">${active().map(e=>`<option value="${esc(e.nip)}">${esc(e.name)}</option>`).join('')}</select></div>`}</div><label>Keterangan</label><textarea id="lk"></textarea><label>Lampiran (nama berkas)</label><input type="file" id="la"><button class="btn" onclick="addLv()">Kirim Pengajuan</button></div>`}
+<div class="card"><div class="tw"><table><tr><th>TANGGAL<th>NAMA<th>JENIS<th>KETERANGAN<th>LAMPIRAN<th>STATUS<th>DISETUJUI OLEH<th>TGL<th></tr>${L.map(l=>`<tr><td>${l.d}<td>${esc(emp(l.nip)?.name)}<td>${l.type}<td>${esc(l.note)}${l.inp?`<br><small style="color:var(--mu)">Input: ${esc(l.inp)}</small>`:''}<td>${l.doc?`<a href="#" onclick="getDoc('${l.doc}');return false">${esc(l.file)}</a>`:l.data?`<a href="#" onclick="viewFile(${DB.leave.indexOf(l)});return false">${esc(l.file)}</a>`:esc(l.file)||'-'}<td><span class="badge ${l.status=='Disetujui'?'b-g':l.status=='Ditolak'?'b-r':'b-y'}">${l.status}</span><td>${l.by||'-'}<td>${l.at||'-'}<td>${can&&l.status=='Menunggu'?`<button class="btn s g" onclick="decide(${DB.leave.indexOf(l)},1)">Setujui</button> <button class="btn s r" onclick="decide(${DB.leave.indexOf(l)},0)">Tolak</button>`:''}</tr>`).join('')||'<tr><td colspan=9 style="color:var(--mu)">Belum ada pengajuan.</tr>'}</table></div></div>`}
 async function addLv(){const nip=ME.role=='PEGAWAI'?ME.u:ln.value;if(!ld.value)return toast('Tanggal wajib diisi','er');const f=la.files[0];let data;if(f){if(f.size>300000)return toast('Lampiran maksimal 300 KB','er');data=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)})}
 const st=new Date(ld.value+'T00:00:00'),en=new Date((ld2.value||ld.value)+'T00:00:00');if(en<st)return toast('Tanggal akhir sebelum tanggal awal','er');let n=0;for(let d=new Date(st);d<=en&&n<31;d.setDate(d.getDate()+1),n++){const o={nip,d:ymd(d),type:lt.value,note:lk.value,file:f?.name,data:n==0?data:undefined,status:'Menunggu',inp:ME.name};DB.leave.push(o);sync(lrec(o),1)}
 if(f){const id='d'+Date.now();try{await idbOp('put',f,id);DB.docs.push({id,nip,kat:lt.value,judul:'Lampiran '+lt.value+' '+ld.value,file:f.name,size:f.size,mime:f.type,by:ME.name,at:ymd(new Date())})}catch(e){}}
@@ -275,23 +278,23 @@ function saveLoc(){const n={lat:+la1.value,lng:+lo1.value,rad:+ra1.value};if(isN
 async function confLoc(n){if(await sha(pw.value)!=ME.h)return toast('Password salah','er');if(!nt.value.trim())return toast('Catatan wajib diisi','er');Object.assign(DB.cfg,n,{locked:1});DB.locLog.push({t:new Date().toLocaleString('id'),u:ME.name,...n,note:nt.value});log('Ubah titik lokasi');closeM();go('loc');toast('🔒 Titik lokasi terkunci','ok')}
 function vSched(){const c=DB.cfg;$('#mn').innerHTML=`<h2>Jadwal Absensi</h2><div class="card">${[1,2,3,4,5,6,0].map(d=>{const s=c.sched[d];return`<div class="row" style="align-items:end"><b style="padding:12px 0">${DAYS[d]}</b><div><input type="time" step=1 id="s0${d}" value="${s?s[0]:''}"></div><div><input type="time" step=1 id="s1${d}" value="${s?s[1]:''}"></div></div>`}).join('')}<p style="color:var(--mu);font-size:12px">Kosongkan jam untuk hari libur.</p><button class="btn" onclick="saveSched()">Simpan Jadwal</button></div>`}
 function saveSched(){[1,2,3,4,5,6,0].forEach(d=>{const a=$('#s0'+d).value,b=$('#s1'+d).value;DB.cfg.sched[d]=a&&b?[a.length==5?a+':00':a,b.length==5?b+':00':b]:null});log('Ubah jadwal');save();toast('Jadwal disimpan','ok')}
-function vSet(){const c=DB.cfg;$('#mn').innerHTML=`<h2>Pengaturan Sistem</h2><div class="card"><div class="row"><div><label>Nama sekolah</label><input id="c1" value="${c.school}"></div><div><label>Alamat</label><input id="c2" value="${c.addr}"></div></div><div class="row"><div><label>Kepala sekolah</label><input id="c3" value="${c.head}"></div><div><label>NIP kepala sekolah</label><input id="c4" value="${c.headNip}"></div></div><div class="row"><div><label>Atasan Kepala Sekolah (pengesahan bila Kepala Sekolah dicetak)</label><input id="c9" value="${esc(c.atasan||'')}"></div><div><label>NIP atasan</label><input id="c10" value="${esc(c.atasanNip||'')}"></div><div><label>Jabatan atasan</label><input id="c11" value="${esc(c.atasanJab||'')}" placeholder="Pengawas Sekolah"></div></div><div class="row"><div><label>Toleransi keterlambatan (menit)</label><input id="c5" type="number" value="${c.late}"></div><div><label>Hari libur (YYYY-MM-DD, pisah koma)</label><input id="c6" value="${c.holidays.join(',')}"></div></div>
-<label><input type="checkbox" id="c7" style="width:auto" ${c.sim?'checked':''}> Mode simulasi GPS (hanya untuk demo/uji coba)</label><br><button class="btn" onclick="saveSet()">Simpan</button></div>
-<div class="card"><h3>👤 Akun Operator</h3><div class="row"><input id="o1" placeholder="Username"><input id="o2" placeholder="Nama operator"><button class="btn" onclick="addOp()">Tambah</button></div><div class="tw"><table>${DB.users.filter(u=>u.role=='OPERATOR').map(u=>`<tr><td>${u.u}<td>${u.name}<td><button class="btn s o" onclick="resetOp('${u.u}')">Reset Sandi</button> <button class="btn s r" onclick="delOp('${u.u}')">Hapus</button></tr>`).join('')}</table></div><small style="color:var(--mu)">Password awal operator baru: operator123</small></div><div class="card"><h3>Audit Log (20 terakhir)</h3><div class="tw"><table>${DB.audit.slice(-20).reverse().map(a=>`<tr><td>${new Date(a.t).toLocaleString('id')}<td>${a.u}<td>${a.a}</tr>`).join('')}</table></div></div>
+function vSet(){const c=DB.cfg;$('#mn').innerHTML=`<h2>Pengaturan Sistem</h2><div class="card"><div class="row"><div><label>Nama sekolah</label><input id="c1" value="${esc(c.school)}"></div><div><label>Alamat</label><input id="c2" value="${esc(c.addr)}"></div></div><div class="row"><div><label>Kepala sekolah</label><input id="c3" value="${esc(c.head)}"></div><div><label>NIP kepala sekolah</label><input id="c4" value="${esc(c.headNip)}"></div></div><div class="row"><div><label>Atasan Kepala Sekolah (pengesahan bila Kepala Sekolah dicetak)</label><input id="c9" value="${esc(c.atasan||'')}"></div><div><label>NIP atasan</label><input id="c10" value="${esc(c.atasanNip||'')}"></div><div><label>Jabatan atasan</label><input id="c11" value="${esc(c.atasanJab||'')}" placeholder="Pengawas Sekolah"></div></div><div class="row"><div><label>Toleransi keterlambatan (menit)</label><input id="c5" type="number" value="${c.late}"></div><div><label>Hari libur (YYYY-MM-DD, pisah koma)</label><input id="c6" value="${esc(c.holidays.join(','))}"></div></div>
+<label><input type="checkbox" id="c12" style="width:auto" ${c.blink===0?'':'checked'}> Wajib kedipkan mata saat scan (anti-foto). Nonaktifkan hanya bila pegawai masih kesulitan.</label><br><label><input type="checkbox" id="c7" style="width:auto" ${c.sim?'checked':''}> Mode simulasi GPS (hanya untuk demo/uji coba)</label><br><button class="btn" onclick="saveSet()">Simpan</button></div>
+<div class="card"><h3>👤 Akun Operator</h3><div class="row"><input id="o1" placeholder="Username"><input id="o2" placeholder="Nama operator"><button class="btn" onclick="addOp()">Tambah</button></div><div class="tw"><table>${DB.users.filter(u=>u.role=='OPERATOR').map(u=>`<tr><td>${esc(u.u)}<td>${esc(u.name)}<td><button class="btn s o" onclick="resetOp('${u.u}')">Reset Sandi</button> <button class="btn s r" onclick="delOp('${u.u}')">Hapus</button></tr>`).join('')}</table></div><small style="color:var(--mu)">Password awal operator baru: operator123</small></div><div class="card"><h3>Audit Log (20 terakhir)</h3><div class="tw"><table>${DB.audit.slice(-20).reverse().map(a=>`<tr><td>${new Date(a.t).toLocaleString('id')}<td>${esc(a.u)}<td>${esc(a.a)}</tr>`).join('')}</table></div></div>
 ${pwCard()}<div class="card"><h3>Backup Data</h3><button class="btn o" onclick="dl('sipp-backup.json',JSON.stringify(DB,rep),'application/json')">Unduh Backup</button></div>`}
-function saveSet(){Object.assign(DB.cfg,{school:c1.value,addr:c2.value,head:c3.value,headNip:c4.value,late:+c5.value,atasan:c9.value,atasanNip:c10.value,atasanJab:c11.value,holidays:c6.value.split(',').map(s=>s.trim()).filter(Boolean),sim:c7.checked?1:0});log('Ubah pengaturan');save();toast('Pengaturan disimpan','ok')}
+function saveSet(){Object.assign(DB.cfg,{school:c1.value,addr:c2.value,head:c3.value,headNip:c4.value,late:+c5.value,atasan:c9.value,atasanNip:c10.value,atasanJab:c11.value,holidays:c6.value.split(',').map(s=>s.trim()).filter(Boolean),sim:c7.checked?1:0,blink:c12.checked?1:0});log('Ubah pengaturan');save();toast('Pengaturan disimpan','ok')}
 const pwCard=()=>`<div class="card"><h3>🔑 Ubah Password</h3><label>Password lama</label><input id="pw0" type="password"><label>Password baru (min. 6 karakter)</label><input id="pw1" type="password"><label>Ulangi password baru</label><input id="pw2" type="password"><button class="btn" onclick="chPw()">Simpan Password</button></div>`;
 async function init(){await init0();DB.docs=DB.docs||[];{const c=DB.cfg;if(!c.sheetUrl){c.sheetUrl=EMB.url;c.sheetLocked=1}
 if(!c.locked&&c.lat===-7.9&&c.lng===113.9){Object.assign(c,{lat:EMB.lat,lng:EMB.lng,rad:EMB.rad,locked:1});DB.locLog.push({t:new Date().toLocaleString('id'),u:'Konfigurasi bawaan aplikasi',lat:c.lat,lng:c.lng,rad:c.rad,note:'Titik lokasi bawaan aplikasi'})}
 if(c.locked&&c.lat===EMB.lat&&c.lng===EMB.lng&&c.rad===100&&EMB.rad!==100){c.rad=EMB.rad;DB.locLog.push({t:new Date().toLocaleString('id'),u:'Konfigurasi bawaan aplikasi',lat:c.lat,lng:c.lng,rad:c.rad,note:'Radius diubah 100 m menjadi '+EMB.rad+' m'})}
 if(c.sheetUrl&&!c.sheetLocked)c.sheetLocked=1;if(!c.locked&&(c.lat!==-7.9||c.lng!==113.9))c.locked=1;save()}
 try{const m=location.hash.match(/^#cfg=(.+)$/);if(m){const p=JSON.parse(atob(decodeURIComponent(m[1])));if(!DB.cfg.locked&&isFinite(p.lat)&&isFinite(p.lng)&&p.rad>=10){Object.assign(DB.cfg,{lat:+p.lat,lng:+p.lng,rad:+p.rad,locked:1});if(/^https:\/\/script\.google\.com\/macros\/s\//.test(p.url||'')){DB.cfg.sheetUrl=p.url;DB.cfg.sheetLocked=1}DB.locLog.push({t:new Date().toLocaleString('id'),u:'Tautan konfigurasi',lat:p.lat,lng:p.lng,rad:p.rad,note:'Konfigurasi dipasang dari tautan'});save();toast('Konfigurasi sekolah terpasang & terkunci','ok')}else toast('Perangkat ini sudah terkunci; tautan konfigurasi diabaikan','er');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
-if(!DB.users.some(u=>u.role=='OPERATOR')){DB.users.push({u:'operator',h:await sha('operator123'),role:'OPERATOR',name:'Operator Sekolah'});save()}}
+if(!DB.opInit){if(!DB.users.some(u=>u.role=='OPERATOR'))DB.users.push({u:'operator',h:await sha('operator123'),role:'OPERATOR',name:'Operator Sekolah'});DB.opInit=1;save()}}
 async function chPw(){if(await sha(pw0.value)!=ME.h)return toast('Password lama salah','er');if(pw1.value.length<6)return toast('Password baru minimal 6 karakter','er');if(pw1.value!=pw2.value)return toast('Konfirmasi password tidak sama','er');const nh=await sha(pw1.value);
 if(DB.cfg.sheetUrl){const r=await api('chpw',{nh});if(!r)return toast('Tidak terhubung ke Google Sheets — password belum diubah. Coba lagi saat online.','er');if(!r.ok)return toast('Gagal mengubah password di server'+(LASTERR?' ('+LASTERR+')':''),'er')}
-ME.h=nh;log('Ubah password');save();pw0.value=pw1.value=pw2.value='';toast('Password berhasil diubah','ok')}
+ME.h=nh;{const du=DB.users.find(x=>x.u==ME.u);if(du)du.h=nh}log('Ubah password');save();pw0.value=pw1.value=pw2.value='';toast('Password berhasil diubah','ok')}
 function vProf(){const e=meEmp()||{name:ME.name,nip:ME.u,jab:ME.role,st:'-'},t=new Date(),R=rows(e.nip,t.getFullYear(),t.getMonth()),k=x=>R.filter(r=>x(r)).length,my=DB.att.filter(a=>a.nip==e.nip).slice(-10).reverse();
-$('#mn').innerHTML=`<h2>Profil Pegawai</h2><div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="logo" style="margin:0">👤</div><div><b style="font-size:18px">${e.name}</b><br>NIP: ${e.nip}<br>${e.jab} · ${e.st}</div></div><div class="grid"><div class="stat" style="--c:#16a34a"><span>HADIR BULAN INI</span><b>${k(r=>r.a)}</b></div><div class="stat" style="--c:#f59e0b"><span>TERLAMBAT</span><b>${k(r=>r.a?.late)}</b></div><div class="stat" style="--c:#3b82f6"><span>IZIN</span><b>${k(r=>r.l?.type=='I')}</b></div><div class="stat" style="--c:#dc2626"><span>SAKIT</span><b>${k(r=>['S1','CS'].includes(r.l?.type))}</b></div><div class="stat" style="--c:#8b5cf6"><span>CUTI</span><b>${k(r=>/^C\d/.test(r.l?.type))}</b></div></div><br><div class="card"><h3>Riwayat Absensi</h3><div class="tw"><table><tr><th>TANGGAL<th>MASUK<th>PULANG<th>STATUS</tr>${my.map(a=>`<tr><td>${a.d}<td>${a.in}<td>${a.out||'-'}<td><span class="badge ${a.late?'b-y':'b-g'}">${a.late?'TERLAMBAT':'HADIR'}</span></tr>`).join('')||'<tr><td colspan=4 style="color:var(--mu)">Belum ada riwayat.</tr>'}</table></div></div>${pwCard()}`}
+$('#mn').innerHTML=`<h2>Profil Pegawai</h2><div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="logo" style="margin:0">👤</div><div><b style="font-size:18px">${esc(e.name)}</b><br>NIP: ${esc(e.nip)}<br>${esc(e.jab)} · ${esc(e.st)}</div></div><div class="grid"><div class="stat" style="--c:#16a34a"><span>HADIR BULAN INI</span><b>${k(r=>r.a)}</b></div><div class="stat" style="--c:#f59e0b"><span>TERLAMBAT</span><b>${k(r=>r.a?.late)}</b></div><div class="stat" style="--c:#3b82f6"><span>IZIN</span><b>${k(r=>r.l?.type=='I')}</b></div><div class="stat" style="--c:#dc2626"><span>SAKIT</span><b>${k(r=>['S1','CS'].includes(r.l?.type))}</b></div><div class="stat" style="--c:#8b5cf6"><span>CUTI</span><b>${k(r=>/^C\d/.test(r.l?.type))}</b></div></div><br><div class="card"><h3>Riwayat Absensi</h3><div class="tw"><table><tr><th>TANGGAL<th>MASUK<th>PULANG<th>STATUS</tr>${my.map(a=>`<tr><td>${a.d}<td>${a.in}<td>${a.out||'-'}<td><span class="badge ${a.late?'b-y':'b-g'}">${a.late?'TERLAMBAT':'HADIR'}</span></tr>`).join('')||'<tr><td colspan=4 style="color:var(--mu)">Belum ada riwayat.</tr>'}</table></div></div>${pwCard()}`}
 function unlockLoc(){modal(`<h3>🔓 Buka Kunci Titik Lokasi</h3><p style="color:var(--mu)">Setelah dibuka, titik/radius dapat diubah lalu dikunci kembali. Tindakan ini dicatat pada histori.</p><label>Password admin</label><input id="pw" type="password"><label>Alasan / catatan</label><textarea id="nt"></textarea><div class="row"><button class="btn o" onclick="closeM()">Batal</button><button class="btn r" onclick="confUnlock()">Buka Kunci</button></div>`)}
 async function confUnlock(){if(await sha(pw.value)!=ME.h)return toast('Password salah','er');if(!nt.value.trim())return toast('Catatan wajib diisi','er');const c=DB.cfg;c.locked=0;DB.locLog.push({t:new Date().toLocaleString('id'),u:ME.name,lat:c.lat,lng:c.lng,rad:c.rad,note:'BUKA KUNCI: '+nt.value});log('Buka kunci lokasi');save();closeM();go('loc');toast('Kunci dibuka. Ubah titik lalu kunci kembali.','ok')}
 const APPS=`var HEAD={
@@ -304,17 +307,18 @@ var DBT={
   Akun:{k:['u'],h:['u','h','role','name']},
   GTK:{k:['nip'],h:['nip','name','nuptk','jenis','jab','st','gol','tugas','jk','tmp','tgl','pend','tmt','hp','alamat','active','dev']},
   Pengaturan:{k:['k'],h:['k','v']},
-  Presensi:{k:['d','nip'],h:['d','nip','in','out','late','early','manual','dl','inLoc','outLoc']},
+  Presensi:{k:['d','nip'],h:['d','nip','in','out','late','early','manual','dl','inLoc','outLoc','inT','outT','alasan','by']},
   PengajuanIzin:{k:['d','nip','type'],h:['d','nip','type','note','file','doc','status','inp','by','at']}};
 function out(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}
 function tbl(n){
   var ss=SpreadsheetApp.getActiveSpreadsheet(),sh=ss.getSheetByName(n),h=DBT[n].h;
   if(!sh){sh=ss.insertSheet(n);sh.getRange(1,1,sh.getMaxRows(),h.length).setNumberFormat('@');
     sh.appendRow(h);sh.getRange(1,1,1,h.length).setFontWeight('bold').setBackground('#1e3a8a').setFontColor('#ffffff');sh.setFrozenRows(1);}
+  else if(sh.getLastColumn()<h.length){var hr=sh.getRange(1,1,1,h.length);hr.setValues([h]);hr.setFontWeight('bold').setBackground('#1e3a8a').setFontColor('#ffffff');}
   return sh;}
 function rd(n){
   var v=tbl(n).getDataRange().getValues(),h=DBT[n].h,r=[];
-  for(var i=1;i<v.length;i++){var o={};h.forEach(function(c,j){o[c]=String(v[i][j]);});r.push(o);}
+  for(var i=1;i<v.length;i++){var o={};h.forEach(function(c,j){o[c]=v[i][j]==null?'':String(v[i][j]);});r.push(o);}
   return r;}
 function wr(n,rows,mode){
   var sh=tbl(n),H=DBT[n].h,K=DBT[n].k,w=H.length,data=[],idx={};
@@ -367,13 +371,19 @@ function push(me,d){
     var cur={};rd('GTK').forEach(function(r){cur[r.nip]=r.dev;});
     rows.forEach(function(r){if(r.dev!='RESET'&&cur[r.nip])r.dev=cur[r.nip];});}
   else if(!stf){
-    mode='upsert';rows=rows.filter(function(r){return r.nip==me.u;});
+    // pegawai tidak boleh mengirim pengajuan izin/dinas luar (diinput Operator)
+    mode='upsert';rows=t=='PengajuanIzin'?[]:rows.filter(function(r){return r.nip==me.u;});
     if(t=='PengajuanIzin'){
       var st={};rd(t).forEach(function(r){st[r.d+'|'+r.nip+'|'+r.type]=r.status;});
       rows=rows.filter(function(r){var s=st[r.d+'|'+r.nip+'|'+r.type];return !s||s=='Menunggu';}).map(function(r){r.status='Menunggu';return r;});}}
   else if(me.role=='KEPALA SEKOLAH'&&t!='PengajuanIzin')rows=[];
   wr(t,rows,mode);
   return {ok:1,n:rows.length};}
+
+// ===== Kode presensi dinamis (berganti tiap menit, rahasia disimpan di Script Properties) =====
+function secret(){var p=PropertiesService.getScriptProperties(),k=p.getProperty('K');if(!k){k=Utilities.getUuid()+Utilities.getUuid();p.setProperty('K',k);}return k;}
+function kode(s){var b=Utilities.computeHmacSha256Signature(String(s),secret()),n=0;for(var i=0;i<4;i++)n=n*256+(b[i]&255);return ('000000'+(n%1000000)).slice(-6);}
+
 function act(d){
   var a=d.auth||{},A=rd('Akun'),me=null;
   A.forEach(function(r){if(r.u==a.u&&r.h==a.h)me=r;});
@@ -384,11 +394,19 @@ function act(d){
   if(d.action=='chpw'){
     if(!/^[0-9a-f]{64}$/.test(String(d.nh||'')))return {err:'format sandi'};
     wr('Akun',[{u:me.u,h:d.nh,role:me.role,name:me.name}],'upsert');return {ok:1};}
+  if(d.action=='kode'){ // hanya akun non-pegawai (layar sekolah)
+    if(me.role=='PEGAWAI')return {err:'aksi'};
+    var s1=Math.floor(Date.now()/60000);
+    return {ok:1,code:kode(s1),left:60-Math.floor(Date.now()/1000)%60};}
+  if(d.action=='chk'){ // pemeriksaan kode oleh server (menit ini atau menit sebelumnya)
+    var s2=Math.floor(Date.now()/60000),c=String(d.c||'');
+    return {ok:1,valid:(c==kode(s2)||c==kode(s2-1))?1:0,ts:Date.now()};}
   if(d.action=='login'||d.action=='pull')return {ok:1,user:{u:me.u,role:me.role,name:me.name},data:pull(me)};
   if(d.action=='push')return push(me,d);
   return {err:'aksi'};}
 function legacy(d){
   var name=d.sheet||'Absensi',ss=SpreadsheetApp.getActiveSpreadsheet();
+  if(!HEAD[name])return ContentService.createTextOutput('ERR');
   var sh=ss.getSheetByName(name)||ss.insertSheet(name);
   if(sh.getLastRow()==0){
     sh.appendRow(HEAD[name]);
@@ -408,11 +426,91 @@ function doPost(e){
     got=lock.tryLock(28000);
     if(!got)return out({err:'server sibuk, coba lagi'});
     var d=JSON.parse(e.postData.contents);
-    return d.action?out(act(d)):legacy(d);
+    if(d.action)return out(act(d));
+    // catatan log lama (tab Absensi/Izin/Tes): wajib login valid
+    var A=rd('Akun'),okA=false;
+    A.forEach(function(r){if(d.auth&&r.u==d.auth.u&&r.h==d.auth.h)okA=true;});
+    if(!okA)return out({err:'auth'});
+    return legacy(d);
   }catch(x){return out({err:String(x)});}
   finally{if(got)lock.releaseLock();}
 }
-function doGet(){return ContentService.createTextOutput('SIPP aktif');}`;
+
+// ===== Ringkasan untuk Dashboard Sekolah Digital: GET ...exec?aksi=stats =====
+// Hanya angka agregat (tanpa nama, NIP, atau data wajah).
+function doGet(e){
+  if(e&&e.parameter&&e.parameter.aksi=='stats')return out(statistik());
+  return ContentService.createTextOutput('SIPP aktif');}
+
+function tglNorm(s){
+  if(Object.prototype.toString.call(s)==='[object Date]')return Utilities.formatDate(s,'Asia/Jakarta','yyyy-MM-dd');
+  s=String(s||'').trim();
+  var m=/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/.exec(s);
+  if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+  m=/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})/.exec(s);
+  if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+  return s;}
+// NIP dibandingkan sebagai angka murni: buang spasi, tanda petik, ".0" di belakang
+function nipNorm(v){return String(v==null?'':v).trim().replace(/\\.0+$/,'').replace(/[^0-9]/g,'');}
+// Seragamkan penulisan status kepegawaian
+function nSt(v){
+  var t=String(v||'').toUpperCase().replace(/[\\s_.\\-\\/]/g,'');
+  if(!t)return 'Belum diisi';
+  if(/^(PPPKPW|PPPKPARUH)/.test(t)||t=='PW')return 'PPPKPW';
+  if(/^(PPPK|P3K)/.test(t))return 'PPPK';
+  if(/^(PNS|ASN|CPNS)/.test(t))return 'PNS';
+  if(/^GTT/.test(t))return 'GTT';
+  if(/^PTT/.test(t))return 'PTT';
+  if(/^HONOR/.test(t))return 'Honorer';
+  return String(v).trim();}
+
+// Status kepegawaian yang WAJIB presensi di aplikasi ini. Hanya status ini yang dihitung di dashboard.
+// Untuk menambah, mis. GTT juga presensi di sini: var STATUS_PRESENSI=['PPPKPW','GTT'];
+var STATUS_PRESENSI=['PPPKPW'];
+
+function statistik(){
+  try{
+    var tz='Asia/Jakarta',hari=Utilities.formatDate(new Date(),tz,'yyyy-MM-dd');
+    var tidak={'false':1,'0':1,'n':1,'tidak':1,'nonaktif':1,'tidak aktif':1};
+    // 1. pegawai aktif + statusnya
+    var G={},total=0,K={},lain=0,kosong=0;
+    rd('GTK').forEach(function(g){
+      var nip=nipNorm(g.nip);
+      if(!nip||tidak[String(g.active).toLowerCase().trim()])return;
+      var s=nSt(g.st);if(s=='Belum diisi')kosong++;
+      if(STATUS_PRESENSI.indexOf(s)<0){lain++;return;}
+      G[nip]=s;total++;
+      K[s]=K[s]||{nama:s,total:0,hadir:0};K[s].total++;});
+    // 2. presensi hari ini (masuk / dinas luar)
+    var H={},presensi=0,cocok=0;
+    rd('Presensi').forEach(function(p){
+      if(tglNorm(p.d)!=hari)return;presensi++;
+      var nip=nipNorm(p.nip);if(!G[nip])return;cocok++;
+      var dl=String(p.dl||'').toLowerCase().trim(),dinas=dl!==''&&dl!=='0'&&dl!=='false';
+      if(String(p['in']||'').trim()!==''||dinas)H[nip]=1;});
+    // 3. izin yang disetujui hari ini
+    var iz=0,sk=0,dn=0,L={};
+    rd('PengajuanIzin').forEach(function(r){
+      var nip=nipNorm(r.nip);
+      if(tglNorm(r.d)!=hari||r.status!='Disetujui'||!G[nip]||H[nip]||L[nip])return;
+      L[nip]=1;
+      if(r.type=='D3'||r.type=='DL'||r.type=='DKT'){dn++;H[nip]=1;}
+      else if(r.type=='S1'||r.type=='CS')sk++;
+      else iz++;});
+    // 4. hitung per status
+    var hadir=0;
+    Object.keys(H).forEach(function(nip){hadir++;K[G[nip]].hadir++;});
+    var kel=Object.keys(K).sort().map(function(k){
+      var q=K[k];q.persen=q.total?Math.round(q.hadir/q.total*1000)/10:0;return q;});
+    return {stats:{
+      persen:total?Math.round(hadir/total*1000)/10:null,
+      hadir:hadir,total:total,izin:iz,sakit:sk,dinas:dn,
+      alpa:Math.max(0,total-hadir-iz-sk),
+      kelompok:kel,cakupan:STATUS_PRESENSI.join(', '),
+      // diagnosa: diluarCakupan = pegawai aktif berstatus lain (tidak dihitung); statusKosong = status belum diisi (TIDAK dihitung, lengkapi di data GTK). Bila presensiHariIni>0 tetapi cocokNip jauh lebih kecil, NIP di sheet Presensi dan GTK berbeda penulisan
+      diagnosa:{presensiHariIni:presensi,cocokNip:cocok,diluarCakupan:lain,statusKosong:kosong,tanggal:hari}},
+      updated:Utilities.formatDate(new Date(),tz,'d MMM yyyy HH:mm')};
+  }catch(x){return {error:String(x)};}}`;
 function vSheets(){const c=DB.cfg,L=c.sheetLocked;$('#mn').innerHTML=`<h2>Google Sheets — Penyimpanan Absensi</h2><div class="card"><span class="badge ${L?'b-g':c.sheetUrl?'b-y':'b-x'}">${L?'🔒 URL TERKUNCI':c.sheetUrl?'URL TERSIMPAN':'BELUM DIATUR'}</span><br><br><label>URL Web App Google Apps Script (berakhiran /exec)</label><input id="c8" value="${c.sheetUrl||''}" placeholder="https://script.google.com/macros/s/.../exec" ${L?'disabled':''}><div class="row">${L?'<button class="btn r" onclick="unlockSheet()">🔓 Buka Kunci URL</button>':'<button class="btn o" onclick="pasteUrl()">📋 Tempel</button><button class="btn" onclick="saveSheet()">💾 Simpan &amp; Kunci URL</button>'}<button class="btn o" onclick="testSheet()">🧪 Tes Koneksi</button><button class="btn g" onclick="syncAll()">⬆ Kirim Semua Data</button><button class="btn o" onclick="syncNow()">🔄 Sinkron / Tarik Data</button></div><p style="font-size:12px;color:var(--mu)">Setiap absen masuk/pulang masuk ke tab <b>Absensi</b>; pengajuan dan keputusan izin/cuti masuk ke tab <b>Izin</b>. Mengubah URL yang terkunci membutuhkan password admin dan catatan. Pengiriman hanya berjalan jika aplikasi dibuka dari berkas yang diunduh atau hosting sendiri (bukan dari tautan claude.ai).</p></div>
 <div class="card"><h3>🔗 Tautan Konfigurasi untuk Perangkat Pegawai</h3><p style="font-size:12px;color:var(--mu)">Titik lokasi, radius, dan URL Sheets yang sudah terkunci dibagikan lewat tautan. Saat dibuka pertama kali di perangkat pegawai, pengaturan terpasang dan langsung terkunci.</p><button class="btn" onclick="cfgLink()">Buat Tautan</button></div>
 <div class="card"><h3>Langkah &amp; Kode Apps Script</h3><ol style="padding-left:18px;line-height:1.7"><li>Buat Google Sheets baru, lalu <b>Ekstensi &rarr; Apps Script</b>.</li><li>Hapus isi editor, tempel kode di bawah, simpan.</li><li><b>Terapkan &rarr; Deployment baru</b>, jenis <b>Aplikasi web</b>, jalankan sebagai <b>Saya</b>, akses <b>Siapa saja</b>. Setujui izin akses.</li><li>Jika sebelumnya sudah memakai skrip lama: tempel kode baru ini, lalu <b>Terapkan &rarr; Kelola deployment &rarr; Edit &rarr; Versi baru</b> agar URL tetap sama.</li><li>Salin <b>URL aplikasi web</b> (/exec), tempel di atas, klik Simpan &amp; Kunci URL, lalu Tes Koneksi.</li></ol><textarea id="gs" rows="12" readonly style="font-family:monospace;font-size:11px"></textarea><button class="btn" onclick="gs.select();document.execCommand('copy');toast('Kode disalin','ok')">Salin Kode</button></div>`;$('#gs').value=APPS}
@@ -420,7 +518,7 @@ function cfgLink(){const c=DB.cfg;if(!c.locked)return toast('Simpan & kunci titi
 function unlockSheet(){modal(`<h3>🔓 Buka Kunci URL Google Sheets</h3><label>Password admin</label><input id="pw" type="password"><label>Alasan / catatan</label><textarea id="nt"></textarea><div class="row"><button class="btn o" onclick="closeM()">Batal</button><button class="btn r" onclick="confUnlockSheet()">Buka Kunci</button></div>`)}
 async function confUnlockSheet(){if(await sha(pw.value)!=ME.h)return toast('Password salah','er');if(!nt.value.trim())return toast('Catatan wajib diisi','er');const c=DB.cfg;c.sheetLocked=0;DB.locLog.push({t:new Date().toLocaleString('id'),u:ME.name,lat:c.lat,lng:c.lng,rad:c.rad,note:'BUKA KUNCI URL SHEETS: '+nt.value});log('Buka kunci URL Sheets');save();closeM();go('sheets');toast('Kunci URL dibuka','ok')}
 function vRegFace(){const e=meEmp();if(e.dev&&e.dev!='RESET'&&e.dev!=DEV){$('#mn').innerHTML=`<h2>Registrasi Wajah</h2><div class="card"><div class="res no"><b>Wajah Anda sudah terdaftar di perangkat lain.</b><br>Data wajah hanya tersimpan &amp; berlaku untuk 1 perangkat. Untuk pindah perangkat, minta Admin mereset data wajah Anda lalu daftar ulang di perangkat baru.</div></div>`;return}
-$('#mn').innerHTML=`<h2>Registrasi Wajah Pertama</h2><div class="card"><p>Selamat datang, <b>${e.name}</b>. Sebelum memakai SIPP, daftarkan wajah Anda terlebih dahulu. Gerakkan wajah secara perlahan sesuai petunjuk untuk mendapatkan beberapa sampel wajah.</p><div class="cam"><video id="vid" playsinline muted></video>${FG()}</div><p id="rg" style="text-align:center">Posisikan wajah di dalam garis putus-putus</p><div style="text-align:center"><button class="btn g" id="rb" style="padding:12px 28px">Mulai Registrasi (6 sampel)</button></div><p style="font-size:11px;color:var(--mu)">Hanya template numerik yang disimpan, bukan foto wajah. Perubahan data wajah selanjutnya hanya dapat dilakukan oleh Admin.</p></div>`;
+$('#mn').innerHTML=`<h2>Registrasi Wajah Pertama</h2><div class="card"><p>Selamat datang, <b>${e.name}</b>. Sebelum memakai SIPP, daftarkan wajah Anda terlebih dahulu. Gerakkan wajah secara perlahan sesuai petunjuk untuk mendapatkan beberapa sampel wajah.</p><div class="cam"><video id="vid" playsinline muted></video>${FG()}</div><p id="rg" style="text-align:center">Posisikan wajah di dalam garis putus-putus</p><div style="text-align:center"><button class="btn g" id="rb" style="padding:12px 28px">Mulai Registrasi (3 sampel)</button></div><p style="font-size:11px;color:var(--mu)">Hanya template numerik yang disimpan, bukan foto wajah. Perubahan data wajah selanjutnya hanya dapat dilakukan oleh Admin.</p></div>`;
 openCam().then(ok=>{if(!ok)return;$('#rb').onclick=async()=>{$('#rb').disabled=true;let arr,T=['Hadap lurus','Tengok sedikit ke kiri','Tengok sedikit ke kanan'];arr=await capFaces($('#rg'),T);if(!arr){$('#rb').disabled=false;return}
 if(DB.emp.some(o=>o.nip!=e.nip&&o.faces.some(f=>f.length==128&&dst(arr[0],f)<.45))){$('#rb').disabled=false;$('#rg').textContent='';return toast('Wajah ini sudah terdaftar atas nama pegawai lain. Hubungi Admin.','er')}
 e.faces=arr;e.dev=DEV;log('Registrasi wajah mandiri '+e.nip);save();toast('Wajah berhasil didaftarkan','ok');go('scan')}})}
@@ -430,8 +528,8 @@ async function addOp(){const u=o1.value.trim(),n=o2.value.trim();if(!u||!n)retur
 const delOp=u=>ask('Hapus akun operator ini?',()=>{DB.users=DB.users.filter(x=>x.u!=u);log('Hapus operator '+u);save();go('set')});
 function saveSheet(){if(DB.cfg.sheetLocked)return toast('URL terkunci','er');const v=$('#c8').value.trim();if(v&&!/^https:\/\/script\.google\.com\/macros\/s\/.+/.test(v))return toast('URL tidak valid. Gunakan URL Web App (script.google.com/macros/s/.../exec)','er');DB.cfg.sheetUrl=v;DB.cfg.sheetLocked=v?1:0;log('Ubah URL Google Sheets');save();toast(v?'🔒 URL tersimpan & terkunci':'URL dihapus','ok');go('sheets')}
 function sheetHelp(){modal(`<h3>Panduan Google Sheets</h3><ol style="padding-left:18px;line-height:1.6"><li>Buat Google Sheets baru, lalu menu <b>Ekstensi &rarr; Apps Script</b>.</li><li>Hapus isi editor, tempel kode di bawah, simpan.</li><li><b>Terapkan &rarr; Deployment baru</b>, jenis <b>Aplikasi web</b>, jalankan sebagai <b>Saya</b>, akses <b>Siapa saja</b>.</li><li>Salin <b>URL aplikasi web</b> (berakhiran /exec) ke Pengaturan SIPP.</li></ol><textarea id="gs" rows="8" readonly></textarea><div class="row"><button class="btn" onclick="gs.select();document.execCommand('copy');toast('Kode disalin','ok')">Salin Kode</button><button class="btn o" onclick="closeM()">Tutup</button></div>`);$('#gs').value=APPS}
-function rec(e,jenis,st,n,loc){return{tgl:ymd(n),hari:DAYS[n.getDay()],nip:e.nip,nama:e.name,jenis,jam:hm(n),status:st,lat:loc.lat,lng:loc.lng,acc:loc.acc,jarak:loc.dist,valid:loc.dl?'DINAS LUAR '+loc.dl+(loc.out?' (LUAR AREA)':''):'LOKASI VALID',ts:loc.ts}}
-async function sync(r,quiet){const u=DB.cfg.sheetUrl;if(!u)return;try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(r)});return 1}catch(e){if(!quiet)toast('Gagal kirim ke Google Sheets (cek URL/koneksi)','er');log('Sync Sheets gagal')}}
+function rec(e,jenis,st,n,loc){return{tgl:ymd(n),hari:DAYS[n.getDay()],nip:e.nip,nama:e.name,jenis,jam:hm(n),status:st,lat:loc.lat,lng:loc.lng,acc:loc.acc,jarak:loc.dist,valid:(loc.sus?'PERLU DIPERIKSA (GPS MENCURIGAKAN) - ':'')+(loc.dl?'DINAS LUAR '+loc.dl+(loc.out?' (LUAR AREA)':'')+(loc.auto?' TANPA PENGAJUAN':''):'LOKASI VALID'+(loc.kode?' + KODE':'')),ts:loc.ts}}
+async function sync(r,quiet){const u=DB.cfg.sheetUrl;if(!u)return;try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...r,auth:ME?{u:ME.u,h:ME.h}:undefined})});return 1}catch(e){if(!quiet)toast('Gagal kirim ke Google Sheets (cek URL/koneksi)','er');log('Sync Sheets gagal')}}
 async function syncAll(){if(!DB.cfg.sheetUrl)return toast('Isi URL Apps Script dulu','er');let n=0;for(const a of DB.att){const e=emp(a.nip)||{nip:a.nip,name:a.nip};for(const[j,t,l,st]of[[a.inT?'D3_MASUK':'HARIAN_MASUK',a.in,a.inLoc,a.late?'TERLAMBAT':'TEPAT WAKTU'],[a.outT?'D3_PULANG':'HARIAN_PULANG',a.out,a.outLoc,a.early?'PULANG LEBIH AWAL':'PULANG SESUAI JADWAL']]){if(!t||!l)continue;if(await sync({tgl:a.d,hari:DAYS[new Date(a.d+'T00:00:00').getDay()],nip:e.nip,nama:e.name,jenis:j,jam:t,status:st,lat:l.lat,lng:l.lng,acc:l.acc,jarak:l.dist,valid:'LOKASI VALID',ts:l.ts},1))n++}}await syncUp(1);toast(n+' rekam log + seluruh database dikirim ke Sheets','ok')}
 // ================= OPERATOR SIPP =================
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),sec=x=>x.split(':').reduce((q,v)=>q*60+ +v,0),fsz=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';
@@ -533,8 +631,8 @@ K=[['S1','Sakit 1 Hari Kerja','I','Izin',sw('#f00','Warna Merah'),'Hari Libur'],
 return`<div class="pb"><div class="dh">DAFTAR HADIR<br>UPTD SATUAN PENDIDIKAN FORMAL SDN LANAS 1 BOTOLINGGO<br>${bm} ${y}</div>
 <table class="nb"><tr><td width="110">NAMA<td width="14">:<td>${esc(e.name)}</tr>${idLab(e.st)?`<tr><td>${idLab(e.st).replace('.','')}<td>:<td>${esc(e.nip)}</tr>`:''}<tr><td>JABATAN<td>:<td>${esc(e.jab)}</tr></table>
 <table class="mt"><thead><tr><th rowspan=2 width="4%">NO<th rowspan=2 width="12%">HARI, TANGGAL<th rowspan=2 width="13%">JADWAL ABSEN<th colspan=2>MASUK<th colspan=2>PULANG<th colspan=4>KETERANGAN KETIDAK HADIRAN</tr><tr><th>DATANG<th>TERLAMBAT<th>PULANG<th>PULANG DULU<th>IZIN<th>SAKIT<th>CUTI<th>KETERANGAN</tr></thead><tbody>
-${R.map((r,i)=>{const sc=r.sc,a=r.a,l=r.l,hol=!sc,nat=hol&&c.holidays.includes(r.s),tk=!hol&&['TK','BELUM'].includes(r.st[0]),blue=!hol&&!tk&&l&&(!a||l.type!='I'),blk=!hol&&a&&l?.type=='I'?'background:#444;color:#fff':'',rk=!hol&&a&&!a.out&&r.s<td,
-dlx=a&&l&&['D3','DL'].includes(l.type),cc=blk?'background:#444;color:#fff':nat?'background:#1f3864;color:#fff':hol?'background:#f00':tk?'background:#ff0':blue?'background:#9dc3e6':'',
+${R.map((r,i)=>{const sc=r.sc,a=r.a,l=r.l,hol=!sc,nat=hol&&c.holidays.includes(r.s),tk=!hol&&r.st[0]=='TK',blue=!hol&&!tk&&l&&(!a||l.type!='I'),blk=!hol&&a&&l?.type=='I'?'background:#444;color:#fff':'',rk=!hol&&a&&!a.out&&r.s<td,
+dlx=a&&(a.dl=='D3'||a.dl=='DL'||(l&&['D3','DL'].includes(l.type))),cc=blk?'background:#444;color:#fff':nat?'background:#1f3864;color:#fff':hol?'background:#f00':tk?'background:#ff0':blue?'background:#9dc3e6':'',
 lt=a&&sc?dlx?0:Math.max(0,Math.floor((sec(a.in)-sec(sc[0]))/60)):'-',ed=a&&a.out&&sc?dlx?0:Math.max(0,Math.floor((sec(sc[1])-sec(a.out))/60)):'-';
 const cc2=cc||(lt>0||ed>0?'background:#C8C8C5':'');return`<tr><td>${i+1}<td>${DAYS[r.d.getDay()].toUpperCase()}, ${pad(r.d.getDate())}<br>${bm} ${y}<td>${sc?sc[0]+' - '+sc[1]:'-'}<td style="${cc2}">${!hol&&a?a.in+sm+(a.manual?'KOREKSI':a.inT||'HARIAN_MASUK')+'</small>':'-'}<td style="${cc2}">${hol?'-':lt}<td style="${cc2}">${!hol&&a?.out?a.out+sm+(a.manual?'KOREKSI':a.outT||'HARIAN_PULANG')+'</small>':'-'}<td style="${cc2}">${hol?'-':ed}<td style="${cc2}">${hol?'-':mk(r,['I','D3','DL','DKT','FM'])}<td style="${cc2}">${hol?'-':mk(r,['S1','CS'])}<td style="${cc2}">${hol?'-':mk(r,['C1','C2','C3'])}<td style="${cc2}">${hol?'-':l?l.type:tk?'TK':rk?'RK1':'-'}</tr>`}).join('')}</tbody></table>
 <div class="sg"><div><br>${esc(e.jab)}<br><br><br><br>${esc(e.name)}${idBr(e.st,e.nip)}</div><div>Bondowoso, ${pad(t.getDate())} ${cap(MON[t.getMonth()])} ${t.getFullYear()}<br>${esc(hd.jab)}<br><br><br><br>${esc(hd.name)}${hd.id?'<br>'+esc(hd.id):''}</div></div>
@@ -542,7 +640,7 @@ const cc2=cc||(lt>0||ed>0?'background:#C8C8C5':'');return`<tr><td>${i+1}<td>${DA
 
 // ================= DINAS LUAR (D3 / DL) =================
 const DLT={D3:'Dinas Luar Dalam Kota',DL:'Dinas Luar Luar Kota'};
-const dlToday=nip=>DB.leave.find(l=>l.nip==nip&&l.d==ymd(new Date())&&(l.type=='D3'||l.type=='DL')&&l.status!='Ditolak');
+const dlToday=nip=>DB.leave.find(l=>l.nip==nip&&l.d==ymd(new Date())&&(l.type=='D3'?l.status!='Ditolak':l.type=='DL'&&l.status=='Disetujui'));
 function dlBanner(){const e=meEmp(),a=e&&dlToday(e.nip);return a?`<div class="card" style="border-left:5px solid var(--pr)"><b>🚗 ${DLT[a.type]} hari ini</b><br><small>Status pengajuan: ${a.status}. Presensi di luar area sekolah diperbolehkan; jam, koordinat, dan jarak tetap dicatat.</small></div>`:''}
 function vDL(){const isP=ME.role=='PEGAWAI',L=DB.leave.filter(l=>(l.type=='D3'||l.type=='DL')&&(!isP||l.nip==ME.u)).slice().reverse();
 $('#mn').innerHTML=`<h2>Dinas Luar</h2><div class="card"><h3>Ajukan Dinas Luar &amp; Unggah Surat Tugas</h3><p style="font-size:12px;color:var(--mu);margin-top:0">Setelah surat tugas diunggah, pegawai dapat presensi di luar area sekolah pada tanggal penugasan. Pengajuan tetap diverifikasi Kepala Sekolah/Admin; bila ditolak, presensi di luar area kembali diblokir.</p>
@@ -628,5 +726,12 @@ function doKirim(){if(!DB.cfg.sheetUrl)return toast('URL Google Sheets belum dia
 function doAmbil(){if(!DB.cfg.sheetUrl)return toast('URL Google Sheets belum diatur','er');ask('Ambil data terbaru dari Google Sheets? Data GTK di perangkat ini akan diperbarui sesuai Sheets.',async()=>{toast('Mengambil data...');const ok=await syncUp()&&await pull();if(ok){go(view);toast('Data GTK terbaru berhasil diambil','ok')}else toast('Gagal mengambil data. Cek koneksi/URL.','er')})}
 const ve0=vEmp;vEmp=function(){ve0();$('#mn h2').insertAdjacentHTML('afterend',`<div class="card"><h3>🔄 Sinkronisasi Data GTK</h3><div class="syst" style="font-size:13px;line-height:1.7;margin-bottom:10px">${syncText()}</div><div class="row bt"><button class="btn g" onclick="doKirim()">⬆ Kirim ke Sheets</button><button class="btn o" onclick="doAmbil()">⬇ Ambil dari Sheets</button></div><p style="font-size:12px;color:var(--mu);margin:10px 0 0"><b>Kirim</b> mengunggah data perangkat ini. <b>Ambil</b> mengunduh data terbaru dari Sheets, dipakai saat aplikasi dibuka di perangkat lain. Perubahan juga terkirim otomatis beberapa detik setelah disimpan.</p></div>`)};
 
+function vChk(){const L=DB.att.filter(a=>[a.inLoc,a.outLoc].some(l=>l&&(l.sus||l.auto))).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,100),h=(a,k)=>[a.inLoc,a.outLoc].some(l=>l&&l[k]);
+$('#mn').innerHTML=`<h2>Presensi Perlu Diperiksa</h2><div class="card"><p style="color:var(--mu);font-size:12px;margin-top:0">GPS tidak wajar (koordinat sama persis, akurasi terlalu sempurna, atau lompatan lokasi) dan D3 tanpa pengajuan. Cocokkan dengan surat tugas atau konfirmasi ke pegawai.</p><div class="tw"><table><tr><th>TANGGAL<th>NAMA<th>MASUK<th>PULANG<th>ALASAN</tr>${L.map(a=>`<tr><td>${a.d}<td>${esc(emp(a.nip)?.name||a.nip)}<td>${a.in||'-'}<td>${a.out||'-'}<td>${h(a,'sus')?'<span class="badge b-y">GPS tidak wajar</span> ':''}${h(a,'auto')?'<span class="badge b-b">D3 tanpa pengajuan</span>':''}</tr>`).join('')||'<tr><td colspan=5 style="color:var(--mu)">Tidak ada.</tr>'}</table></div></div>`}
+let KT;async function vKode(){clearInterval(KT);navigator.wakeLock?.request('screen').catch(()=>{});$('#mn').innerHTML='<h2>Kode Presensi Sekolah</h2><div class="card" style="text-align:center"><p style="color:var(--mu)">Tampilkan layar ini di sekolah (mis. layar/proyektor di ruang guru). Kode berganti tiap menit dan wajib dimasukkan pegawai saat scan di area sekolah.</p><div id="kd" style="font-size:64px;font-weight:700;letter-spacing:8px">------</div><div id="kl" style="color:var(--mu)"></div></div>';
+const up=async()=>{if(view!='kode'){clearInterval(KT);return}const r=await api('kode');if(!$('#kd'))return;if(r&&r.ok){$('#kd').textContent=r.code;$('#kl').textContent='Berganti dalam '+r.left+' detik'}else $('#kl').textContent='Tidak terhubung ke Google Sheets'};await up();KT=setInterval(up,5000)}
+const vLeave0=vLeave;vLeave=function(){vLeave0();if(ME.role=='PEGAWAI'){const c=$('#mn .card');c&&c.remove();$('#mn h2').textContent='Status Izin / Cuti';$('#mn h2').insertAdjacentHTML('afterend','<div class="card"><small>Pengajuan izin, sakit, cuti, serta unggahan surat/undangan dilakukan oleh Operator. Hubungi Operator sekolah.</small></div>')}};
+const vDL0=vDL;vDL=function(){vDL0();if(ME.role=='PEGAWAI'){const c=$('#mn .card');c&&c.remove();$('#mn h2').insertAdjacentHTML('afterend','<div class="card"><b>Dinas Luar Dalam Kota (D3)</b><br><small>Tanpa pengajuan: di menu Scan pilih D3 Masuk / D3 Pulang. Dinas luar luar kota (DL) dan surat tugas diinput Operator, lalu disetujui sebelum presensi di luar area aktif.</small></div>')}};
 init();
+addEventListener('load',()=>setTimeout(()=>loadFA().catch(()=>{}),1500));
 </script></body></html>
